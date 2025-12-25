@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="List of rooms and availability">
+  <title>Rooms - Hostel / PG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%232b6cb0' width='100' height='100'/%3E%3Ctext x='50' y='63' font-size='55' fill='white' font-family='Arial' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">Hostel / PG</a>
+      <button class="menu-toggle" aria-controls="primary-navigation" aria-expanded="false" onclick="toggleMenu()" aria-label="Open menu">
+        <span class="hamburger"></span>
+      </button>
+      <nav id="primary-navigation" class="nav-links" role="navigation">
+        <a href="index.html">Home</a>
+        <a href="rooms.html">Rooms</a>
+        <a href="rent.html">My Rent</a>
+        <a href="complaints.html">Complaints</a>
+      </nav>
+      <button class="login-btn" onclick="openLogin()">Login</button>
+    </div>
+  </header>
+  <main class="container">
+    <section class="page">
+      <h2>Room Management</h2>
+      <div class="card table-responsive">
+        <table>
+          <thead>
+            <tr><th>Room No</th><th>Type</th><th>Rent</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="rooms-table-body">
+            <!-- rows are rendered dynamically by js -->
+          </tbody>
+        </table>
+      </div>
+
+
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3>Hostel / PG</h3>
+          <p>123 Campus Road, City</p>
+        </div>
+        <div>
+          <h3>Quick Links</h3>
+          <a href="index.html">Home</a><br>
+          <a href="rent.html">Rent</a><br>
+          <a href="complaints.html">Complaints</a>
+        </div>
+      </div>
+      <p class="copyright">&copy; 2025 Hostel / PG</p>
+    </div>
+  </footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>

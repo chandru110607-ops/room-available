@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Rent records and status">
+  <title>Rent - Hostel / PG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%232b6cb0' width='100' height='100'/%3E%3Ctext x='50' y='63' font-size='55' fill='white' font-family='Arial' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">Hostel / PG</a>
+      <button class="menu-toggle" aria-controls="primary-navigation" aria-expanded="false" onclick="toggleMenu()" aria-label="Open menu">
+        <span class="hamburger"></span>
+      </button>
+      <nav id="primary-navigation" class="nav-links" role="navigation">
+        <a href="index.html">Home</a>
+        <a href="rooms.html">Rooms</a>
+        <a href="rent.html">My Rent</a>
+        <a href="complaints.html">Complaints</a>
+      </nav>
+      <button class="login-btn" onclick="openLogin()">Login</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page">
+      <h2>Rent Management</h2>
+      <div class="card table-responsive">
+        <div class="rent-controls">
+          <form id="rent-form" class="rent-form" onsubmit="return addRent(event)">
+            <label>
+              Tenant
+              <input id="rent-tenant" required placeholder="Tenant name">
+            </label>
+            <label>
+              Month
+              <input id="rent-month" required placeholder="Month">
+            </label>
+            <label>
+              Amount
+              <input id="rent-amount" required type="number" min="0" placeholder="Amount">
+            </label>
+            <label>
+              Status
+              <select id="rent-status">
+                <option value="Pending">Pending</option>
+                <option value="Paid">Paid</option>
+              </select>
+            </label>
+            <button class="btn" type="submit">Add Rent</button>
+          </form>
+        </div>
+        <div class="rent-summary"><strong>Total due:</strong> <span id="total-due">₹0</span></div>
+        <table>
+          <thead>
+            <tr><th>Tenant</th><th>Month</th><th>Amount</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="rent-body">
+            <!-- populated by script -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3>Hostel / PG</h3>
+          <p>123 Campus Road, City</p>
+        </div>
+        <div>
+          <h3>Quick Links</h3>
+          <a href="rooms.html">Rooms</a><br>
+          <a href="index.html">Home</a><br>
+          <a href="complaints.html">Complaints</a>
+        </div>
+      </div>
+      <p class="copyright">&copy; 2025 Hostel / PG</p>
+    </div>
+  </footer>
+
+<script src="js/script.js"></script>
+<script>
+(function(){
+  const KEY = 'hostel_pg_rents_v1';
+  function loadRents(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw){
+        const defaults=[{id:Date.now(),tenant:'Rahul',month:'March',amount:3500,status:'Paid'}];
+        localStorage.setItem(KEY,JSON.stringify(defaults));
+        return defaults;
+      }
+      return JSON.parse(raw);
+    }catch(e){ console.warn('rents load failed',e); return []; }
+  }
+  function saveRents(list){ localStorage.setItem(KEY,JSON.stringify(list)); }
+  function renderRents(){
+    const tbody = document.getElementById('rent-body'); if(!tbody) return;
+    const list = loadRents();
+    tbody.innerHTML = '';
+    let totalDue = 0;
+    list.forEach(r=>{
+      const tr = document.createElement('tr');
+      const statusClass = r.status==='Paid' ? 'paid' : 'pending';
+      if(r.status!=='Paid') totalDue += Number(r.amount) || 0;
+      tr.innerHTML = `<td>${escapeHtml(r.tenant)}</td><td>${escapeHtml(r.month)}</td><td>₹${Number(r.amount)}</td><td class="${statusClass}">${r.status}</td><td>
+        ${r.status!=='Paid'?`<button class="table-action" onclick="markPaid(${r.id})">Mark Paid</button>`:''}
+        <button class="table-action" onclick="editRent(${r.id})">Edit</button>
+        <button class="table-action" onclick="deleteRent(${r.id})">Delete</button>
+      </td>`;
+      tbody.appendChild(tr);
+    });
+    const node = document.getElementById('total-due'); if(node) node.textContent = `₹${totalDue}`;
+  }
+  function addRent(e){
+    e && e.preventDefault();
+    const t = document.getElementById('rent-tenant');
+    const m = document.getElementById('rent-month');
+    const a = document.getElementById('rent-amount');
+    const s = document.getElementById('rent-status');
+    if(!t||!m||!a) return false;
+    const tenant = t.value.trim(); const month = m.value.trim(); const amount = Number(a.value); const status = s? s.value : 'Pending';
+    if(!tenant || !month || !amount){ showToast('Please fill tenant, month and amount'); return false; }
+    const list = loadRents();
+    const item = { id: Date.now(), tenant, month, amount, status };
+    list.unshift(item);
+    saveRents(list);
+    t.value=''; m.value=''; a.value=''; if(s) s.value='Pending';
+    renderRents();
+    showToast('Rent entry added');
+    return false;
+  }
+  window.addRent = addRent;
+  window.markPaid = function(id){
+    const list = loadRents();
+    const idx = list.findIndex(x=>x.id===id);
+    if(idx===-1) return;
+    list[idx].status = 'Paid';
+    saveRents(list);
+    renderRents();
+    showToast('Marked paid');
+  };
+  window.deleteRent = function(id){
+    if(!confirm('Delete this rent entry?')) return;
+    const list = loadRents().filter(x=>x.id!==id);
+    saveRents(list);
+    renderRents();
+    showToast('Deleted');
+  };
+  window.editRent = function(id){
+    const list = loadRents(); const idx = list.findIndex(x=>x.id===id); if(idx===-1) return;
+    const r = list[idx];
+    const tenant = prompt('Tenant name:', r.tenant); if(tenant===null) return;
+    const month = prompt('Month:', r.month); if(month===null) return;
+    const amount = prompt('Amount:', r.amount); if(amount===null) return;
+    const status = prompt('Status (Paid/Pending):', r.status); if(status===null) return;
+    if(!tenant.trim() || !month.trim() || isNaN(Number(amount))){ showToast('Invalid input'); return; }
+    r.tenant = tenant.trim(); r.month = month.trim(); r.amount = Number(amount); r.status = (status==='Paid') ? 'Paid' : 'Pending';
+    saveRents(list); renderRents(); showToast('Updated');
+  };
+  function escapeHtml(s){ return String(s).replace(/[&<>\"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[m]; }); }
+  document.addEventListener('DOMContentLoaded', renderRents);
+})();
+</script>
+</body>
+</html>

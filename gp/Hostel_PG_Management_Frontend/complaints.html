@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Maintenance complaints and status">
+  <title>Complaints - Hostel / PG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%232b6cb0' width='100' height='100'/%3E%3Ctext x='50' y='63' font-size='55' fill='white' font-family='Arial' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">Hostel / PG</a>
+      <button class="menu-toggle" aria-controls="primary-navigation" aria-expanded="false" onclick="toggleMenu()" aria-label="Open menu">
+        <span class="hamburger"></span>
+      </button>
+      <nav id="primary-navigation" class="nav-links" role="navigation">
+        <a href="index.html">Home</a>
+        <a href="rooms.html">Rooms</a>
+        <a href="rent.html">My Rent</a>
+        <a href="complaints.html">Complaints</a>
+      </nav>
+      <button class="login-btn" onclick="openLogin()">Login</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page">
+      <h2>Maintenance Complaints</h2>
+      <div class="card table-responsive">
+        <div class="complaint-controls">
+          <form id="complaint-form" class="complaint-form" onsubmit="return addComplaint(event)">
+            <label>
+              Tenant name
+              <input id="complaint-tenant" required placeholder="Your name">
+            </label>
+            <label>
+              Issue
+              <input id="complaint-issue" required placeholder="Describe the issue">
+            </label>
+            <button class="btn" type="submit">Add Complaint</button>
+          </form>
+        </div>
+        <div class="complaint-summary"><strong>Open complaints:</strong> <span id="open-complaints">0</span></div>
+        <table>
+          <thead>
+            <tr><th>Tenant</th><th>Issue</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="complaints-body">
+            <!-- populated by script -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3>Hostel / PG</h3>
+          <p>123 Campus Road, City</p>
+        </div>
+        <div>
+          <h3>Quick Links</h3>
+          <a href="rooms.html">Rooms</a><br>
+          <a href="rent.html">Rent</a><br>
+          <a href="index.html">Home</a>
+        </div>
+      </div>
+      <p class="copyright">&copy; 2025 Hostel / PG</p>
+    </div>
+  </footer>
+
+<script src="js/script.js"></script>
+<script>
+(function(){
+  const KEY = 'hostel_pg_complaints_v1';
+  function loadComplaints(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw){
+        const defaults=[{id:Date.now(),tenant:'Rahul',issue:'Water Leakage',status:'Pending'}];
+        localStorage.setItem(KEY,JSON.stringify(defaults));
+        return defaults;
+      }
+      return JSON.parse(raw);
+    }catch(e){ console.warn('complaints load failed',e); return []; }
+  }
+  function saveComplaints(list){ localStorage.setItem(KEY,JSON.stringify(list)); }
+  function renderComplaints(){
+    const tbody = document.getElementById('complaints-body'); if(!tbody) return;
+    const list = loadComplaints();
+    tbody.innerHTML = '';
+    let open = 0;
+    list.forEach(c=>{
+      const tr = document.createElement('tr');
+      const statusClass = c.status==='Pending'?'pending':'resolved';
+      if(c.status==='Pending') open++;
+      tr.innerHTML = `<td>${escapeHtml(c.tenant)}</td><td>${escapeHtml(c.issue)}</td><td class="${statusClass}">${c.status}</td>
+      <td>
+        ${c.status==='Pending'?`<button class="table-action" onclick="resolveComplaint(${c.id})">Resolve</button>`:''}
+        <button class="table-action" onclick="deleteComplaint(${c.id})">Delete</button>
+      </td>`;
+      tbody.appendChild(tr);
+    });
+    const openNode = document.getElementById('open-complaints'); if(openNode) openNode.textContent = open;
+  }
+  function addComplaint(e){
+    e && e.preventDefault();
+    const t = document.getElementById('complaint-tenant');
+    const i = document.getElementById('complaint-issue');
+    if(!t||!i) return false;
+    const tenant = t.value.trim(); const issue = i.value.trim();
+    if(!tenant || !issue){ showToast('Please provide name and issue'); return false; }
+    const list = loadComplaints();
+    const item = { id: Date.now(), tenant, issue, status: 'Pending' };
+    list.unshift(item);
+    saveComplaints(list);
+    t.value=''; i.value='';
+    renderComplaints();
+    showToast('Complaint added');
+    return false;
+  }
+  window.addComplaint = addComplaint;
+  window.resolveComplaint = function(id){
+    const list = loadComplaints();
+    const idx = list.findIndex(x=>x.id===id);
+    if(idx===-1) return;
+    list[idx].status='Resolved';
+    saveComplaints(list);
+    renderComplaints();
+    showToast('Marked resolved');
+  };
+  window.deleteComplaint = function(id){
+    if(!confirm('Delete this complaint?')) return;
+    const list = loadComplaints().filter(x=>x.id!==id);
+    saveComplaints(list);
+    renderComplaints();
+    showToast('Complaint deleted');
+  };
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+  document.addEventListener('DOMContentLoaded', renderComplaints);
+})();
+</script>
+</body>
+</html>
